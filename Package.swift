@@ -36,6 +36,9 @@ let package = Package(
                     "RTMP",
                     "Screen",
                     "Util"
+                ],
+                swiftSettings: [
+                    .unsafeFlags(["-Onone"])
                 ]),
         .target(name: "SRTHaishinKit",
                 dependencies: [
