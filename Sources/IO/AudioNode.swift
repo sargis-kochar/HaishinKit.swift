@@ -24,10 +24,17 @@ class AudioNode {
         }
     }
 
+    var outputComponentDescription: AudioComponentDescription
     let audioUnit: AudioUnit
 
-    init(description: inout AudioComponentDescription) throws {
-        guard let audioComponent = AudioComponentFindNext(nil, &description) else {
+    init(componentType: OSType, componentSubType: OSType) throws {
+        self.outputComponentDescription = AudioComponentDescription(
+            componentType: componentType,
+            componentSubType: componentSubType,
+            componentManufacturer: kAudioUnitManufacturer_Apple,
+            componentFlags: 0,
+            componentFlagsMask: 0)
+        guard let audioComponent = AudioComponentFindNext(nil, &outputComponentDescription) else {
             throw AudioNodeError.unableToFindAudioComponent
         }
         var audioUnit: AudioUnit?
@@ -127,15 +134,9 @@ class AudioNode {
 }
 
 final class MixerNode: AudioNode {
-    private var mixerComponentDescription = AudioComponentDescription(
-        componentType: kAudioUnitType_Mixer,
-        componentSubType: kAudioUnitSubType_MultiChannelMixer,
-        componentManufacturer: kAudioUnitManufacturer_Apple,
-        componentFlags: 0,
-        componentFlagsMask: 0)
 
     init(format: AVAudioFormat) throws {
-        try super.init(description: &mixerComponentDescription)
+        try super.init(componentType: kAudioUnitType_Mixer, componentSubType: kAudioUnitSubType_MultiChannelMixer)
     }
 
     func update(inputCallback: inout AURenderCallbackStruct, bus: UInt8) throws {
@@ -209,13 +210,6 @@ enum OutputNodeError: Error {
 }
 
 final class OutputNode: AudioNode {
-    private var outputComponentDescription = AudioComponentDescription(
-        componentType: kAudioUnitType_Output,
-        componentSubType: kAudioUnitSubType_GenericOutput,
-        componentManufacturer: kAudioUnitManufacturer_Apple,
-        componentFlags: 0,
-        componentFlagsMask: 0)
-
     var format: AVAudioFormat {
         buffer.format
     }
@@ -231,7 +225,7 @@ final class OutputNode: AudioNode {
             throw OutputNodeError.unableToAllocateBuffer
         }
         self.buffer = buffer
-        try super.init(description: &outputComponentDescription)
+        try super.init(componentType: kAudioUnitType_Output, componentSubType: kAudioUnitSubType_GenericOutput)
     }
 
     func render(numberOfFrames: AVAudioFrameCount,
